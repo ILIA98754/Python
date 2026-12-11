@@ -1,7 +1,5 @@
 # print("The project chat-Bot is here!")
 # 8700870573:AAGPlOfuiacKO3g-VYGYGDGINAHW72bJN04
-from queue import Full
-
 from aiogram import Bot, Dispatcher
 from aiogram.enums import ParseMode
 from aiogram.client.default import DefaultBotProperties
@@ -10,7 +8,7 @@ from aiogram.filters import Command
 from keyb import keyb, create_questions, create_menu, menu_game
 from aiogram import F
 from aiogram.types import CallbackQuery
-from translations import texts, games
+from translations import texts
 import asyncio
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.context import FSMContext
@@ -23,6 +21,8 @@ bot = Bot(
 dp = Dispatcher(storage=MemoryStorage())
 
 user_languages = {}
+# Create variable user_games - help us to save the game which select the user 
+user_games = {}
 @dp.message(Command("start"))
 async def echo(message: Message):
     await message.answer(
@@ -32,16 +32,9 @@ async def echo(message: Message):
     
 @dp.message(F.text == "🇷🇺 RU")
 async def russian(message: Message):
-    await message.answer("Здравствуйте!Добро пожаловать в ChatBot для игр Steam! Как мы можем вам помочь?", reply_markup=create_questions)
-@dp.message(F.text == "🇬🇧 EN")
-async def english(message: Message):
-    await message.answer("Hello! Welcome to ChatBot for Steam games! How we can help you?", reply_markup=create_questions)
-
-@dp.message(F.text == "🇷🇺 RU")
-async def russian(message: Message):
     user_languages[message.from_user.id] ="ru"
     await message.answer(
-        texts["ru"]["добро пожаловать"], #call the ["welcome"]
+        texts["ru"]["wellcome"], #call the key ["wellcome"]
         reply_markup=create_menu("ru")
     )
 
@@ -49,19 +42,100 @@ async def russian(message: Message):
 async def english(message: Message):
     user_languages[message.from_user.id] ="en"
     await message.answer(
-        texts["en"]["welcome"],
+        texts["en"]["wellcome"], #call the key ["wellcome"]
         reply_markup=create_menu("en")
     )
+# For each game(1-4) create the async functions. And use multilanguage.
+# Game 1
+@dp.message(F.text.in_([
+        "Portal 2",
+        "Портал 2",
+    ]))
+async def show_info(message: Message):
+    language = user_languages.get(message.from_user.id, "ru")
+    #in variable user_games save the game which select the user
+    user_games[message.from_user.id] = "portal"
+    await message.answer(
+        texts[language]["game"]["portal"]["name"], reply_markup=menu_game(language)
+    )
 
+# Game 2
+@dp.message(F.text.in_([
+        "Stardew Valley",
+        "Долина Стардью",
+    ]))
+async def show_info(message: Message):
+    language = user_languages.get(message.from_user.id, "ru")
+     #in variable user_games save the game which select the user
+    user_games[message.from_user.id] = "stardew"
+    await message.answer(
+        texts[language]["game"]["stardew"]["name"], reply_markup=menu_game(language)
+    )
+
+# Game 3
+@dp.message(F.text.in_([
+        "Undertale",
+        "Андертейл",
+    ]))
+async def show_info(message: Message):
+    language = user_languages.get(message.from_user.id, "ru")
+     #in variable user_games save the game which select the user
+    user_games[message.from_user.id] = "undertale"
+    await message.answer(
+        texts[language]["game"]["undertale"]["name"],reply_markup= menu_game(language)
+    )
+
+# Game 4
+@dp.message(F.text.in_([
+        "The Talos Principle 2",
+        "Принцип Талоса 2",
+    ]))
+async def show_info(message: Message):
+    language = user_languages.get(message.from_user.id, "ru")
+     #in variable user_games save the game which select the user
+    user_games[message.from_user.id] = "talos"
+    await message.answer(
+        texts[language]["game"]["talos"]["name"], reply_markup=menu_game(language)
+    )
+ 
+# Easter
+@dp.message(F.text.in_([
+        "Пасхалки",
+        "Easters",
+    ]))
+async def show_easter(message: Message):
+    language = user_languages.get(message.from_user.id, "ru")
+    #get from variable user_games the name of game which select user. Create variable game.
+    game = user_games.get(message.from_user.id)
+    await message.answer(
+        texts[language]["game"][game]["easters"]
+    )
+
+# walkthrough
+@dp.message(F.text.in_([
+        "полное прохождение",
+        "full walkthrough",
+    ]))
+async def show_easter(message: Message):
+    language = user_languages.get(message.from_user.id, "ru")
+    #get from variable user_games the name of game which select user. Create variable game.
+    game = user_games.get(message.from_user.id)
+    await message.answer(
+        texts[language]["game"][game]["walkthrough"]
+    )
+
+# /question
 @dp.message(Command("question"))
 async def start(message: Message):
     language = user_languages.get(message.from_user.id, "ru")
+    # Code how to debugging the data
     print("USER ID:", message.from_user.id)
     print("LANGUAGE:", language)
     print("TEXTS:", texts[language]["question_contact"]["welcome"])
+     # Code how to debugging the data
     await message.answer(
-        texts[language]["question_contact"]["welcome"],
-         reply_markup=create_questions(language)
+        texts[language]["question"]["wellcome"],
+        reply_markup=create_questions(language)
     )
     
 @dp.callback_query(F.data == "add_channel")
@@ -69,7 +143,7 @@ async def add_channel(callback: CallbackQuery):
     language = user_languages.get(callback.from_user.id, "ru")
     await callback.answer()
     await callback.message.answer(
-        texts[language]["question_contact"]["add_chanel"]
+        texts[language]["question"]["add_channel"]
     )
 
 @dp.callback_query(F.data == "no_channel")
@@ -77,13 +151,22 @@ async def add_channel(callback: CallbackQuery):
     language = user_languages.get(callback.from_user.id, "ru")
     await callback.answer()
     await callback.message.answer(
-        texts[language]["question_contact"]["no_chanel"]
+        texts[language]["question"]["no_channel"]
     )
 
 class Registration(StatesGroup):
     name = State()
     number = State()
     date = State()
+
+@dp.message(F.text.in_([
+    "зарегестрироваться в чат боте",
+    "register in chat bot"
+]))
+async def from_FSM(message:Message, state: FSMContext):
+    language = user_languages.get(message.from_user.id, "ru")
+    await message.answer(texts[language]["registration"]["name"])
+    await state.set_state(Registration.name)
 
 @dp.message(Command("registration"))
 async def from_FSM(message:Message, state: FSMContext):
@@ -112,6 +195,14 @@ async def name_FSM(message:Message, state: FSMContext):
 
 async def main():
     await dp.start_polling(bot)
+
+    import re
+    phone_number = "1234567890"
+    pattern = r"^\d{10}$"  
+    if re.match(pattern, phone_number):
+        print("Correct phone number")
+    else:
+        print("Incorrect phone number")
 
 if __name__=="__main__":
     asyncio.run(main())
